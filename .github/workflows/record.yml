@@ -1,0 +1,64 @@
+# Called from a site repository after a merge to its main branch: timestamps
+# every newly signed post and commits the entries to the ledger repository.
+name: record posts
+
+on:
+  workflow_call:
+    inputs:
+      tool-ref:
+        description: Tag of publication-ledger-tool to run
+        required: true
+        type: string
+      ledger-repository:
+        type: string
+        default: bradleylab/publication-ledger
+    secrets:
+      ledger-token:
+        description: Fine-grained token with contents write on the ledger repository
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: site
+      - uses: actions/checkout@v7
+        with:
+          repository: bradleylab/publication-ledger-tool
+          ref: ${{ inputs.tool-ref }}
+          path: tool
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ inputs.ledger-repository }}
+          token: ${{ secrets.ledger-token }}
+          path: ledger
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Record new versions and commit them
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          git -C ledger config user.name "github-actions[bot]"
+          git -C ledger config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Both sites write to the ledger. If the other one pushed first, start
+          # again from its latest state rather than merging two index files.
+          for attempt in 1 2 3; do
+            git -C ledger fetch -q origin main
+            git -C ledger reset -q --hard origin/main
+            uv run --frozen --project tool ledger record \
+              --site-root site --ledger ledger \
+              --source-repository "$GITHUB_REPOSITORY" --commit "$GITHUB_SHA" \
+              --run-url "$RUN_URL"
+            git -C ledger add entries index.json
+            if git -C ledger diff --cached --quiet; then
+              echo "No new versions to record."
+              exit 0
+            fi
+            git -C ledger commit -q -m "record: $GITHUB_REPOSITORY ${GITHUB_SHA::7}"
+            git -C ledger push -q origin HEAD:main && exit 0
+          done
+          exit 1
