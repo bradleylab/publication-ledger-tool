@@ -32,7 +32,7 @@ jobs:
         with:
           repository: ${{ inputs.ledger-repository }}
           path: ledger
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
       - name: Check every post against its signature
         working-directory: site
         run: >-

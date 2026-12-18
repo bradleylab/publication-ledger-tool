@@ -37,7 +37,7 @@ jobs:
           repository: ${{ inputs.ledger-repository }}
           token: ${{ secrets.ledger-token }}
           path: ledger
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
       - name: Record new versions and commit them
         env:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
