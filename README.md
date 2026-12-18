@@ -17,6 +17,8 @@ uv run ledger sign src/content/notes/<slug>.md --key ~/.ssh/publication-ledger.p
 
 This writes the canonical text, the statement and its signature to
 `ledger/<slug>/` in the site repository. The signing key stays in the SSH agent.
+If the agent in `SSH_AUTH_SOCK` does not hold the key, `sign` uses 1Password's
+SSH agent when that one does; set `LEDGER_SSH_AUTH_SOCK` to name another agent.
 To confirm that every post still matches its signature:
 
 ```bash
