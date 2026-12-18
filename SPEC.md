@@ -1,6 +1,6 @@
 # Publication ledger — specification
 
-Status: phase 1 (canonical text, signing, PR check) built 2026-12-17; phases 2-4 not started.
+Status: phases 1 and 2 built and tested locally 2026-12-17; not yet on GitHub. Phases 3-4 not started.
 
 ## Purpose
 
@@ -167,11 +167,15 @@ publication-ledger/
     record.json            unsigned CI details: source commit, merge time, run URL
   index.json               every entry, newest first, for agents
   .github/workflows/
-    upgrade-ots.yml        scheduled: completes pending Bitcoin proofs
+    refresh.yml            every six hours: completes pending Bitcoin proofs and
+                           retries any authority that was down
 ```
 
 It is append-only by policy: branch protection on `main`, no force pushes, and
-entries are never edited or deleted. A post withdrawn from a site stays in the
+entries are never edited or deleted. The one exception is proof files: a
+pending OpenTimestamps proof is completed in place, and a token from an
+authority that was down is added later. The canonical text, statement and
+signature of an entry never change. A post withdrawn from a site stays in the
 ledger. **Anything recorded here is public permanently.**
 
 **`publication-ledger-tool`** holds the code and changes through ordinary PRs
@@ -184,7 +188,8 @@ publication-ledger-tool/
   src/ledger/              canonical text, statements, signing, timestamps, CLI
   tests/                   offline tests; network calls are blocked
   .github/workflows/
-    record.yml             reusable workflow both sites call on merge
+    check.yml              reusable: sites call it on pull requests
+    record.yml             reusable: sites call it after a merge
     test.yml
 ```
 
@@ -236,16 +241,22 @@ openssl ts -verify -in statement.json.digicert.tsr \
   -data statement.json -CAfile keys/tsa/digicert-root.pem
 ```
 
-`ledger verify <post URL>` runs all of these and fetches the site's `.txt` copy to
-confirm the live post still matches.
+`ledger verify <entry folder>` runs all of these. Each check reports `ok`,
+`FAIL`, `wait` (a Bitcoin proof not yet confirmed) or `skip` (the block lookup,
+with `--offline`). An entry verifies when its text hash and signature are `ok`
+and at least one timestamp is `ok`. The signature is judged as of the earliest
+verified timestamp. `--live` also compares the site's `.txt` copy of the post.
 
 ## Failure handling
 
 - **A timestamp service is down:** the entry is committed with the proof that
   succeeded, and the scheduled job retries the missing one. Publication is never
   blocked by a timestamp service.
+- **Both sites record at once:** the second push is rejected. The workflow then
+  resets to the ledger's latest state and records again, up to three times,
+  rather than merging two versions of `index.json`.
 - **The ledger commit fails:** the site workflow fails visibly and can be re-run;
-  re-running is safe because an entry folder that already exists is left alone.
+  re-running is safe because a statement already recorded is skipped.
 - **Signature or hash mismatch:** caught at the PR, before merge.
 
 ## Credentials

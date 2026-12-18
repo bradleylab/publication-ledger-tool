@@ -1,0 +1,40 @@
+# Called from a site repository on pull requests: fails if any post changed
+# after it was signed, or carries a signature the ledger does not trust.
+name: check posts
+
+on:
+  workflow_call:
+    inputs:
+      tool-ref:
+        description: Tag of publication-ledger-tool to run
+        required: true
+        type: string
+      ledger-repository:
+        type: string
+        default: bradleylab/publication-ledger
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: site
+      - uses: actions/checkout@v7
+        with:
+          repository: bradleylab/publication-ledger-tool
+          ref: ${{ inputs.tool-ref }}
+          path: tool
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ inputs.ledger-repository }}
+          path: ledger
+      - uses: astral-sh/setup-uv@v10
+      - name: Check every post against its signature
+        working-directory: site
+        run: >-
+          uv run --frozen --project ../tool
+          ledger check --allowed-signers ../ledger/keys/allowed_signers
