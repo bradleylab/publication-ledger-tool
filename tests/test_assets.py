@@ -60,3 +60,13 @@ def test_hashes_resolve_against_public_and_post_folders(tmp_path):
 def test_unpinnable_images_are_refused(tmp_path, body, message):
     with pytest.raises(AssetError, match=message):
         hash_assets(body, tmp_path, tmp_path)
+
+
+def test_component_image_attributes_are_found():
+    body = (
+        '<Figure src="/images/scan.jpg" alt="A sheet">\n  Caption.\n</Figure>\n'
+        '<Compare\n  before="/images/scan.jpg"\n  after="/images/overlay.webp"\n/>\n'
+        '<Figure src="/data/table.csv" caption="not an image" />\n'
+        'Prose that mentions src="/images/prose.png" outside any tag.\n'
+    )
+    assert image_references(body) == ["/images/scan.jpg", "/images/overlay.webp"]

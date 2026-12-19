@@ -9,7 +9,16 @@ published it and when it existed. The design is in [SPEC.md](SPEC.md).
 ## Use
 
 A site repository carries a `ledger.toml` naming the site, its posts folder and
-the signer. Sign a post before merging it:
+the signer. A site whose posts keep the description or date under other names
+maps them in a `[fields]` table:
+
+```toml
+[fields]
+description = "summary"
+date = "published"
+```
+
+Sign a post before merging it:
 
 ```bash
 uv run ledger sign src/content/notes/<slug>.md --key ~/.ssh/publication-ledger.pub

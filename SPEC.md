@@ -64,7 +64,9 @@ section later does not change the hash of the text.
 
 **Images and figures:** the statement lists the SHA-256 of every
 image file the body references, so a changed figure is detectable even though
-images are not part of the canonical text.
+images are not part of the canonical text. A reference is a Markdown image, an
+`<img src>`, an MDX image import, or an image path in the `src`, `before` or
+`after` attribute of an MDX component such as `<Figure>` or `<Compare>`.
 
 ## The signed statement
 
@@ -113,7 +115,10 @@ ledger sign src/content/<section>/<slug>.md
 That writes `ledger/<slug>/statement.json` and `statement.json.sig` at the root
 of the site repository, committed with the post. Each site repository carries a
 small `ledger.toml` naming its site, content folder, URL prefix and image root,
-so the same tool serves both sites.
+so the same tool serves both sites. Barndoor posts keep the description under
+`summary` and the date under `published`; an optional `[fields]` table in
+`ledger.toml` names them, and the canonical text still labels the line
+`Description:`.
 
 The public key is published in three places, so it can be checked against more
 than one source: `keys/allowed_signers` in the ledger repository, the

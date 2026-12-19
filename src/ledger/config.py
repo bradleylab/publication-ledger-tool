@@ -21,6 +21,15 @@ class Signer:
 
 
 @dataclass(frozen=True)
+class Fields:
+    """Front-matter field names; a site with its own schema maps them in ledger.toml."""
+
+    description: str = "description"
+    date: str = "date"
+    updated: str = "updated"
+
+
+@dataclass(frozen=True)
 class SiteConfig:
     root: Path
     site: str
@@ -29,6 +38,7 @@ class SiteConfig:
     public_dir: Path
     statements_dir: Path
     signer: Signer
+    fields: Fields = Fields()
 
 
 def find_site_root(start: Path) -> Path:
@@ -42,6 +52,11 @@ def load_config(root: Path) -> SiteConfig:
     raw = tomllib.loads((root / CONFIG_NAME).read_text(encoding="utf-8"))
     try:
         signer = raw["signer"]
+        unknown = set(raw.get("fields", {})) - set(Fields.__dataclass_fields__)
+        if unknown:
+            raise ConfigError(
+                f"{root / CONFIG_NAME}: unknown [fields] setting {sorted(unknown)}"
+            )
         return SiteConfig(
             root=root,
             site=raw["site"],
@@ -54,6 +69,7 @@ def load_config(root: Path) -> SiteConfig:
                 name=signer["name"],
                 orcid=signer.get("orcid"),
             ),
+            fields=Fields(**raw.get("fields", {})),
         )
     except KeyError as missing:
         raise ConfigError(f"{root / CONFIG_NAME}: missing setting {missing}") from None
