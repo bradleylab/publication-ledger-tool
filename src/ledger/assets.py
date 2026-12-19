@@ -12,6 +12,12 @@ IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".avif")
 _MARKDOWN_IMAGE = re.compile(r"!\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
 _REFERENCE_DEFINITION = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s|$)", re.M)
 _HTML_IMAGE = re.compile(r"<img\b[^>]*\bsrc\s*=\s*[\"']([^\"']+)[\"']", re.I)
+# MDX components take images as attributes, e.g. <Figure src="..."> or
+# <Compare before="..." after="...">. Only values with an image suffix count.
+_TAG = re.compile(r"<[A-Za-z][\w.]*\b[^>]*>")
+_IMAGE_ATTRIBUTE = re.compile(
+    r"(?<![\w-])(?:src|before|after)\s*=\s*[\"']([^\"']+)[\"']"
+)
 _MDX_IMPORT = re.compile(r"^\s*import\s+[\w{},\s]+\s+from\s+[\"']([^\"']+)[\"']", re.M)
 
 
@@ -29,6 +35,12 @@ def image_references(body: str) -> list[str]:
         *_MARKDOWN_IMAGE.findall(body),
         *(r for r in _REFERENCE_DEFINITION.findall(body) if _is_image(r)),
         *_HTML_IMAGE.findall(body),
+        *(
+            r
+            for tag in _TAG.findall(body)
+            for r in _IMAGE_ATTRIBUTE.findall(tag)
+            if _is_image(r)
+        ),
         *(r for r in _MDX_IMPORT.findall(body) if _is_image(r)),
     ]
     positions = {ref: body.find(ref) for ref in found}

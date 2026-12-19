@@ -70,11 +70,11 @@ def _normalize_body(body: str) -> str:
     return "\n".join(lines)
 
 
-def canonical_text(post: Post) -> str:
+def canonical_text(post: Post, description_field: str = "description") -> str:
     title = _normalize_field(post.front_matter.get("title"))
     if not title:
         raise PostFormatError(f"{post.path}: the post has no title")
-    description = _normalize_field(post.front_matter.get("description"))
+    description = _normalize_field(post.front_matter.get(description_field))
     return (
         f"Title: {title}\nDescription: {description}\n\n{_normalize_body(post.body)}\n"
     )

@@ -42,17 +42,18 @@ def post_slug(post: Post) -> str:
 
 
 def prepare(post: Post, config: SiteConfig) -> PreparedPost:
-    published = _iso_date(post, "date")
+    fields = config.fields
+    published = _iso_date(post, fields.date)
     if published is None:
-        raise PostFormatError(f"{post.path}: the post has no date")
+        raise PostFormatError(f"{post.path}: the post has no {fields.date}")
     slug = post_slug(post)
-    canonical = canonical_text(post)
+    canonical = canonical_text(post, fields.description)
     statement = {
         "ledger_format": LEDGER_FORMAT,
         "site": config.site,
         "path": config.url_prefix + slug,
         "published": published,
-        "updated": _iso_date(post, "updated"),
+        "updated": _iso_date(post, fields.updated),
         "author": config.signer.name,
         "orcid": config.signer.orcid,
         "signer": config.signer.principal,
